@@ -1,0 +1,7 @@
+{
+  "type": "module",
+  "dependencies": {
+    "autocannon": "^9.0.0",
+    "ioredis": "^6.2.0"
+  }
+}

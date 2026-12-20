@@ -1,22 +1,26 @@
-import { signInWithPopup } from 'firebase/auth'
-import React from 'react'
-import { auth, googleProvider } from './firebase'
-import { login } from './features/login';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import Dashboard from './pages/Dashboard';
+import { useEffect } from 'react';
+import { me } from './features/me';
+import { useDispatch } from 'react-redux';
+import { setUserData } from './redux/userSlice';
+
 
 const App = () => {
-
-
-  const handleLogin = async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    const token = await result.user.getIdToken();
-
-    const data = await login(token);
-    console.log(data);
-  };
+  const dispatch = useDispatch();
+  useEffect(()=>{
+    const fetch = async () => {
+      const data = await me();
+      dispatch(setUserData(data));
+    }
+    fetch();
+  }, []);
   return (
-    <div className=''>
-      <button onClick={handleLogin}>Continue with google</button>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path='/' element={<Dashboard />}/>
+      </Routes>
+    </BrowserRouter>
   )
 }
 

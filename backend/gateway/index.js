@@ -5,6 +5,9 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import proxy from 'express-http-proxy';
+import { protect } from './middlewares/protectAuth.js';
+import { getCurrentUser } from './controllers/user.controller.js';
+import { proxyWithHeader } from './utils/proxyWithHeader.js';
 
 
 const PORT = process.env.PORT || 8000;
@@ -19,6 +22,11 @@ app.use(cookieParser());
 app.use(morgan("dev"));
 
 app.use("/api/auth", proxy(process.env.AUTH_SERVICE));
+app.use("/api/project",protect, proxyWithHeader(process.env.PROJECT_SERVICE));
+
+app.get("/api/me", protect, getCurrentUser);
+
+
 
 app.get('/', (req, res) => {
     res.json({ message: "Hello From Gateway" });

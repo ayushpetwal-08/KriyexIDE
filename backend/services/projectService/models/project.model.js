@@ -1,0 +1,27 @@
+import mongoose from 'mongoose';
+
+const projectSchema = new mongoose.Schema({
+    owner:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        required: true
+    },
+    name: {
+        type: String,
+        required:true
+    },
+    description: {
+        type: String
+    },
+    stared: {
+        type: Boolean,
+        default: false
+    },
+    lastOpenAt: {
+        type: Date,
+        default: Date.now
+    }
+}, { timestamps: true });
+
+const Project = mongoose.model("Project", projectSchema);
+export default Project;
