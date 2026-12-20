@@ -1,0 +1,21 @@
+{
+  "name": "gateway",
+  "version": "1.0.0",
+  "description": "API Gateway for KriyexIDE handling request routing, authentication, rate limiting, and microservice orchestration.",
+  "license": "ISC",
+  "author": "ayush",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-http-proxy": "^2.1.2",
+    "morgan": "^1.12.1"
+  }
+}
