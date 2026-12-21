@@ -13,7 +13,7 @@ const projectSchema = new mongoose.Schema({
     description: {
         type: String
     },
-    stared: {
+    starred: {
         type: Boolean,
         default: false
     },
