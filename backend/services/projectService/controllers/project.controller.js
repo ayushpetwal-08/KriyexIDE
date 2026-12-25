@@ -1,146 +1,162 @@
 import Project from "../models/project.model.js";
 import redis from "../../../shared/redis/redis.js";
 
-//create project:-
+const clearUserProjectCache = async (userId) => {
+    await redis.del(`projects-${userId}`, `starred-projects-${userId}`);
+};
+
+// 1. Create Project
 export const createProject = async (req, res) => {
     try {
         const userId = req.headers["x-user-id"];
-        if(!userId){
-            return res.status(401).json({message: "Not Authorise!"});
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
         }
+
         const { name, description } = req.body;
+        if (!name || !name.trim()) {
+            return res.status(400).json({ message: "Project name is required!" });
+        }
+
         const project = await Project.create({
             owner: userId,
-            name,
+            name: name.trim(),
             description
         });
 
-        const key = `projects-${userId}`;
+        await clearUserProjectCache(userId);
 
-        await redis.del(key);
-
-        return res.status(201).json(project)
+        return res.status(201).json(project);
     } catch (error) {
-        return res.status(500).json(`Error occur in create project ${error}`);
+        return res.status(500).json({ message: `Error in createProject: ${error.message}` });
     }
-}
+};
 
-// getAll project:-
-
+// 2. Get All Projects
 export const getProjects = async (req, res) => {
     try {
         const userId = req.headers["x-user-id"];
-        if(!userId){
-            return res.status(401).json({message: "Not Authorized!"});
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
         }
 
         const key = `projects-${userId}`;
-
-        let result = await redis.get(key);
-        if(result){
-            return res.status(200).json(JSON.parse(result));
+        const cachedData = await redis.get(key);
+        if (cachedData) {
+            return res.status(200).json(JSON.parse(cachedData));
         }
 
-        const projects = await Project.find({
-           owner:userId
-        }).sort({updateAt: -1});
+        const projects = await Project.find({ owner: userId }).sort({ updatedAt: -1 });
 
-        if(!projects){
-            return res.status(200).json({message: "Projects Empty!"});
-        }
-        await redis.set(key, JSON.stringify(projects));
-        return res.status(200).json(projects)
-    } catch (error) {
-        return res.status(500).json(`Error occur in get all Projects ${error}`);
-    }
-}
-
-// get project using id:-
-
-export const getProjectById = async (req, res) => {
-    try {
-        const { id } = req.params;
-
-        const project = await Project.findById(id);
-        if(!project){
-            return res.status(404).json({message: "Project Not Found"});
-        }
-        project.lastOpenAt = new Date();
-        await project.save();
-        return res.status(200).json(project);
-
-    } catch (error) {
-        return res.status(500).json(`Error occur in create project ${error}`);
-    }
-}
-
-// get Stared projects:-
-export const getStarredProjects = async (req, res) => {
-    try {
-        const userId = req.headers["x-user-id"];
-        if(!userId){
-            return res.status(401).json({message: "Not Authorise!"});
-        }
-
-        if(result){
-            return res.status(200).json(JSON.parse(result));
-        }
-
-        const projects = await Project.find({
-           owner:userId,
-           starred: true
-        }).sort({updateAt: -1});
-
-        if(!projects){
-            return res.status(200).json({message: "Projects not found"});
-        }
+        await redis.set(key, JSON.stringify(projects), "EX", 3600);
 
         return res.status(200).json(projects);
     } catch (error) {
-        return res.status(500).json(`Error occur in get starred Projects ${error}`);
+        return res.status(500).json({ message: `Error in getProjects: ${error.message}` });
     }
-}
+};
 
-// toggle starred :-
+// 3. Get Project By ID
+export const getProjectById = async (req, res) => {
+    try {
+        const userId = req.headers["x-user-id"];
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
+        }
 
+        const { id } = req.params;
+        // findOneAndUpdate se ek hi DB query mein fetch aur lastOpenAt update ho jayega
+        const project = await Project.findOneAndUpdate(
+            { _id: id, owner: userId },
+            { lastOpenAt: new Date() },
+            { new: true }
+        );
+
+        if (!project) {
+            return res.status(404).json({ message: "Project Not Found" });
+        }
+
+        return res.status(200).json(project);
+    } catch (error) {
+        return res.status(500).json({ message: `Error in getProjectById: ${error.message}` });
+    }
+};
+
+// 4. Get Starred Projects
+export const getStarredProjects = async (req, res) => {
+    try {
+        const userId = req.headers["x-user-id"];
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
+        }
+
+        const key = `starred-projects-${userId}`;
+        const cachedData = await redis.get(key);
+        if (cachedData) {
+            return res.status(200).json(JSON.parse(cachedData));
+        }
+
+        const projects = await Project.find({
+            owner: userId,
+            starred: true
+        }).sort({ updatedAt: -1 });
+
+        await redis.set(key, JSON.stringify(projects), "EX", 3600);
+
+        return res.status(200).json(projects);
+    } catch (error) {
+        return res.status(500).json({ message: `Error in getStarredProjects: ${error.message}` });
+    }
+};
+
+// 5. Toggle Starred
 export const toggleStar = async (req, res) => {
     try {
-        const {id} = req.params;
+        const userId = req.headers["x-user-id"];
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
+        }
 
-        const project = await Project.findById(id);
+        const { id } = req.params;
+        const project = await Project.findOne({ _id: id, owner: userId });
 
-        if(!project){
-            return res.status(200).json({message: "Project not found"});
+        if (!project) {
+            return res.status(404).json({ message: "Project not found" });
         }
 
         project.starred = !project.starred;
         await project.save();
 
-    } catch (error) {
-        return res.status(500).json(`Error occur in toggle starred Project ${error}`);
-    }
-}
+        await clearUserProjectCache(userId);
 
-// delete project:-
+        return res.status(200).json({
+            message: "Star toggled successfully",
+            project
+        });
+    } catch (error) {
+        return res.status(500).json({ message: `Error in toggleStar: ${error.message}` });
+    }
+};
+
+// 6. Delete Project
 export const deleteProject = async (req, res) => {
     try {
         const userId = req.headers["x-user-id"];
-        if(!userId){
-            return res.status(401).json({message: "Not Authorise!"});
+        if (!userId) {
+            return res.status(401).json({ message: "Not Authorized!" });
         }
 
-        const {id} = req.params;
-        const project = await Project.findByIdAndDelete(id);
+        const { id } = req.params;
+        const project = await Project.findOneAndDelete({ _id: id, owner: userId });
 
-        if(!project){
-            return res.status(200).json({message: "Project not found"});
+        if (!project) {
+            return res.status(404).json({ message: "Project not found" });
         }
-        const key = `projects-${userId}`;
 
-        await redis.del(key);
-        return res.status(200).json({message: "Project delete successfully"});
+        await clearUserProjectCache(userId);
 
+        return res.status(200).json({ message: "Project deleted successfully" });
     } catch (error) {
-        return res.status(500).json(`Error occur in deleting  project ${error}`);
+        return res.status(500).json({ message: `Error in deleteProject: ${error.message}` });
     }
-}
+};

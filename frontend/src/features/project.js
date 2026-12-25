@@ -1,7 +1,7 @@
 import { api } from "../utils/axios.js";
 
 // create api
-export const createProject = async (name, description) => {
+export const createProject = async ({name, description}) => {
     try {
         const { data } = await api.post("/api/project", {name, description});
         return data;
@@ -39,7 +39,7 @@ export const getProjectById = async (id) => {
 
 export const getStarredProjects = async () => {
     try {
-        const { data } = await api.get("/api/projects/starred");
+        const { data } = await api.get("/api/project/starred");
         return data;
     } catch (error) {
         console.log("ERORRRR",error);
