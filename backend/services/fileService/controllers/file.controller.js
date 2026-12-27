@@ -113,7 +113,6 @@ export const updateFile = async (req, res) => {
 
         const file = await File.findOne({
             _id: req.params.id,
-            name,
             owner: userId,
             isDeleted: false
         });

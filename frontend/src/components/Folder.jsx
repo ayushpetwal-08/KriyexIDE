@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronRight, FilePlus, FilePlus2, FolderClosed, FolderOpen, FolderPlus, Pencil, Trash, File as FileIcon, Trash2 } from 'lucide-react';
-import { getFolderColor } from '../utils/customizeIcon';
-import { createFile, createFolder } from '../features/file';
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { ChevronRight, FilePlus, FilePlus2, FolderClosed, FolderOpen, FolderPlus, Pencil, Trash2 } from 'lucide-react';
+import { getFileIcon, getFolderColor } from '../utils/customizeIcon';
+import { createFile, createFolder, deleteFile, updateFile } from '../features/file';
 import { createPortal } from "react-dom";
 
 const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
@@ -12,36 +12,29 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
     const [creatingFolderIn, setCreatingFolderIn] = useState(null);
     const [creatingFileIn, setCreatingFileIn] = useState(null);
     const [menu, setMenu] = useState(null);
+    const [renaming, setRenaming] = useState(false);
+    const [renameValue, setRenameValue] = useState("");
 
     const folderColor = getFolderColor(node?.name);
 
-    const handleCreateFolder = async (e) => {
-        if (e.key === 'Escape') {
-            setCreatingFolderIn(null);
-            setFolderName("");
-            return;
-        }
-        if (e.key !== 'Enter' || !folderName.trim()) return;
-
+    const handleCreateFolder = async () => {
         await createFolder({ projectId, name: folderName.trim(), parentId: node?._id });
-        setFolderName("");
-        setCreatingFolderIn(null);
         await reloadTree();
     };
-
-    const handleCreateFile = async (e) => {
-        if (e.key === 'Escape') {
-            setCreatingFileIn(null);
-            setFileName("");
-            return;
-        }
-        if (e.key !== 'Enter' || !fileName.trim()) return;
-
+    const handleCreateFile = async () => {
         await createFile({ projectId, name: fileName.trim(), parentId: node?._id });
-        setFileName("");
-        setCreatingFileIn(null);
         await reloadTree();
-    };
+    }
+
+    const handleRenameFile = async () => {
+        await updateFile({ name: renameValue, content: node?.content, id: node?._id });
+        await reloadTree();
+    }
+
+    const handleDeleteFile = async () => {
+        await deleteFile(node?._id);
+        await reloadTree();
+    }
 
     const handleNewFolder = (folder) => {
         setCreatingFolderIn(folder._id);
@@ -55,8 +48,103 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
         setOpen(true);
     };
 
+    // File oprations:-
+    if (node.type == "file") {
+        const { icon: Icon, color } = getFileIcon(node.name);
+        return (
+            <div className="relative select-none text-sm">
+                <motion.div
+                    onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setMenu({ x: e.clientX, y: e.clientY });
+                    }}
+                    style={{ paddingLeft: `${level * 12 + 8}px` }}
+                    className="group flex items-center justify-between pr-2 py-1 rounded-md cursor-pointer text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/70 transition-colors"
+                >
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+
+                        <Icon className={`${color}`} />
+                        <span className="truncate font-medium">{node?.name}</span>
+                    </div>
+                </motion.div>
+
+                {/* Right-Click Context Menu */}
+                {menu &&
+                    createPortal(
+                        <>
+                            <div
+                                className="fixed inset-0 z-40"
+                                onClick={() => setMenu(null)}
+                                onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    setMenu(null);
+                                }}
+                            />
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ duration: 0.1 }}
+                                style={{ left: menu.x, top: menu.y }}
+                                className="fixed z-50 w-40 py-1 rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs"
+                            >
+                                <button
+                                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-left"
+                                    onClick={() => {
+                                        setMenu(null)
+                                        setRenaming(true)
+                                    }}
+                                >
+                                    <Pencil size={10} />
+                                    Rename
+                                </button>
+                                <button
+                                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-red-500/10 text-red-500 text-left"
+                                    onClick={() => {
+                                        setMenu(null)
+                                        handleDeleteFile();
+                                    }}
+                                >
+                                    <Trash2 size={10} />
+                                    Delete
+                                </button>
+                            </motion.div>
+                        </>, document.body
+                    )}
+                {
+                    renaming && (
+                        <div className='py-1 pl-1'>
+                            <motion.input
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                autoFocus
+                                value={renameValue}
+                                placeholder={node?.name}
+                                className="w-full rounded-md border border-white/1 bg-white/1 px-2.5 py-1.5 text-[13px] text-white placeholder-zinc-500 outline-none transition-all focus:border-sky-400/50 focus:ring-2 focus:ring-sky-400/15"
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        handleRenameFile();
+                                        setRenameValue("");
+                                        setRenaming(false);
+                                    }
+                                    if (e.key === "Escape") {
+                                        setRenameValue("");
+                                        setRenaming(false);
+                                    }
+                                }}
+                            />
+                        </div>
+                    )
+                }
+            </div>
+        )
+    }
+
+    // Folder part (operatons) :-
+
     return (
-        <div className="select-none text-sm">
+        <div className="relative select-none text-sm">
             {/* Folder Row */}
             <motion.div
                 onContextMenu={(e) => {
@@ -110,88 +198,6 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
                 </div>
             </motion.div>
 
-            {/* Children & Inline Creation Inputs */}
-            <AnimatePresence initial={false}>
-                {open && (
-                    <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.15 }}
-                        className="overflow-hidden"
-                    >
-                        {/* Inline New File Input */}
-                        {creatingFileIn === node?._id && (
-                            <div
-                                style={{ paddingLeft: `${(level + 1) * 12 + 20}px` }}
-                                className="flex items-center gap-1.5 pr-2 py-1"
-                            >
-                                <FileIcon size={14} className="text-zinc-400 shrink-0" />
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    value={fileName}
-                                    onChange={(e) => setFileName(e.target.value)}
-                                    onKeyDown={handleCreateFile}
-                                    onBlur={() => {
-                                        setCreatingFileIn(null);
-                                        setFileName("");
-                                    }}
-                                    placeholder="filename.js"
-                                    className="w-full px-1.5 py-0.5 text-xs bg-white dark:bg-zinc-900 border border-sky-500 rounded outline-none text-zinc-800 dark:text-zinc-200"
-                                />
-                            </div>
-                        )}
-
-                        {/* Inline New Folder Input */}
-                        {creatingFolderIn === node?._id && (
-                            <div
-                                style={{ paddingLeft: `${(level + 1) * 12 + 20}px` }}
-                                className="flex items-center gap-1.5 pr-2 py-1"
-                            >
-                                <FolderClosed size={14} className="text-sky-400 shrink-0" />
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    value={folderName}
-                                    onChange={(e) => setFolderName(e.target.value)}
-                                    onKeyDown={handleCreateFolder}
-                                    onBlur={() => {
-                                        setCreatingFolderIn(null);
-                                        setFolderName("");
-                                    }}
-                                    placeholder="folder name"
-                                    className="w-full px-1.5 py-0.5 text-xs bg-white dark:bg-zinc-900 border border-sky-500 rounded outline-none text-zinc-800 dark:text-zinc-200"
-                                />
-                            </div>
-                        )}
-
-                        {/* Render Nested Children */}
-                        {node?.children?.map((child) =>
-                            child.type === "folder" ? (
-                                <Folder
-                                    key={child._id}
-                                    projectId={projectId}
-                                    tree={tree}
-                                    reloadTree={reloadTree}
-                                    node={child}
-                                    level={level + 1}
-                                />
-                            ) : (
-                                <div
-                                    key={child._id}
-                                    style={{ paddingLeft: `${(level + 1) * 12 + 22}px` }}
-                                    className="flex items-center gap-1.5 pr-2 py-1 rounded-md cursor-pointer text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/70"
-                                >
-                                    <FileIcon size={14} className="shrink-0" />
-                                    <span className="truncate">{child.name}</span>
-                                </div>
-                            )
-                        )}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
             {/* Right-Click Context Menu */}
             {menu &&
                 createPortal(
@@ -233,27 +239,125 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
                             </button>
                             <button
                                 className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-left"
-                                onClick={() => setMenu(null)}
+                                onClick={() => {
+                                    setMenu(null)
+                                    setRenaming(true);
+                                }}
                             >
                                 <Pencil size={10} />
                                 Rename
                             </button>
-                            <button
-                                className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-red-500/10 text-red-500 text-left"
-                                onClick={() => setMenu(null)}
-                            >
-                                <Trash2 size={10} />
-                                Delete
-                            </button>
+                            {node.parentId != null && (
+                                <button
+                                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-red-500/10 text-red-500 text-left"
+                                    onClick={() => {
+                                        setMenu(null)
+                                        handleDeleteFile();
+                                    }}
+                                >
+                                    <Trash2 size={10} />
+                                    Delete
+                                </button>
+                            )}
+
                         </motion.div>
                     </>, document.body
                 )}
 
-{open && (
-    <motion.div className=''>
-        {node.children.map((child) => <Folder projectId={projectId} tree={tree} reloadTree={reloadTree} node={child} />)}
-    </motion.div>
-)}
+            {open && (
+                <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className='ml-5 overflow-hidden border border-white/5 pl-1'>
+                    {node.children.map((child) => <Folder key={child} projectId={projectId} tree={tree} reloadTree={reloadTree} node={child} />)}
+                </motion.div>
+            )}
+
+            {/* Create folder */}
+            {
+                (creatingFolderIn === node._id) && (
+                    <div className='py-1 pl-1'>
+                        <motion.input
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            autoFocus
+                            value={folderName}
+                            placeholder="Folder Name"
+                            className="w-full rounded-md border border-white/1 bg-white/1 px-2.5 py-1.5 text-[13px] dark:text-white placeholder-zinc-500 outline-none transition-all focus:border-sky-400/50 focus:ring-2 focus:ring-sky-400/15 text-black"
+                            onChange={(e) => setFolderName(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    handleCreateFolder(e);
+                                    setFolderName("");
+                                    setCreatingFolderIn(null);
+                                }
+                                if (e.key === "Escape") {
+                                    setFolderName("");
+                                    setCreatingFolderIn(null);
+                                }
+                            }}
+                        />
+                    </div>
+                )
+            }
+
+            {/* Create file */}
+            {
+                (creatingFileIn === node._id) && (
+                    <div className='py-1 pl-1'>
+                        <motion.input
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            autoFocus
+                            value={fileName}
+                            placeholder="File Name"
+                            className="w-full rounded-md border border-white/1 bg-white/1 px-2.5 py-1.5 text-[13px] text-white placeholder-zinc-500 outline-none transition-all focus:border-sky-400/50 focus:ring-2 focus:ring-sky-400/15"
+                            onChange={(e) => setFileName(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    handleCreateFile(e);
+                                    setFileName("");
+                                    setCreatingFileIn(null);
+                                }
+                                if (e.key === "Escape") {
+                                    setFileName("");
+                                    setCreatingFileIn(null);
+                                }
+                            }}
+                        />
+                    </div>
+                )
+            }
+
+            {/* Rename file */}
+            {
+                renaming && (
+                    <div className='py-1 pl-1'>
+                        <motion.input
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            autoFocus
+                            value={renameValue}
+                            placeholder={node?.name}
+                            className="w-full rounded-md border border-white/1 bg-white/1 px-2.5 py-1.5 text-[13px] text-white placeholder-zinc-500 outline-none transition-all focus:border-sky-400/50 focus:ring-2 focus:ring-sky-400/15"
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    handleRenameFile();
+                                    setRenameValue("");
+                                    setRenaming(false);
+                                }
+                                if (e.key === "Escape") {
+                                    setRenameValue("");
+                                    setRenaming(false);
+                                }
+                            }}
+                        />
+                    </div>
+                )
+            }
 
         </div>
     )

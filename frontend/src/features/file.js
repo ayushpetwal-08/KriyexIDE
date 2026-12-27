@@ -34,7 +34,7 @@ export const createFile = async ({projectId, name, parentId, content, language})
 }
 
 // update file
-export const updateFile = async ({name, content, id}) => {
+export const updateFile = async ({name, content="", id}) => {
     try {
         const { data } = await api.post(`/api/file/update/${id}`, { name, content});
         return data;
