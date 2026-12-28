@@ -20,8 +20,9 @@ const ProjectPage = () => {
   const [showAiChat, setShowAiChat] = useState(false);
   const [showTerminal, setShowTerminal] = useState(false);
   const [tree, setTree] = useState([]);
-  const [openTabs, setOpenTabs] =  useState([]);
+  const [openTabs, setOpenTabs] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
+
 
   const dispatch = useDispatch();
 
@@ -42,9 +43,9 @@ const ProjectPage = () => {
 
   const openFile = (file) => {
     const exist = openTabs.find(tab => tab._id == file._id);
-    if(!exist) setOpenTabs(prev => [...prev, file])
+    if (!exist) setOpenTabs(prev => [...prev, file])
     setActiveTab(file);
-  setShowPreview(false);
+    setShowPreview(false);
   }
 
   return (
@@ -115,8 +116,8 @@ const ProjectPage = () => {
                   setIsPreviewFullScreen(false);
                 }}
                 className={`relative flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${!showPreview
-                    ? "text-zinc-900 dark:text-white"
-                    : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-500 dark:hover:text-zinc-300"
+                  ? "text-zinc-900 dark:text-white"
+                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-500 dark:hover:text-zinc-300"
                   }`}
               >
                 {!showPreview && (
@@ -134,8 +135,8 @@ const ProjectPage = () => {
                 type="button"
                 onClick={() => setShowPreview(true)}
                 className={`relative flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${showPreview
-                    ? "text-zinc-900 dark:text-white"
-                    : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-500 dark:hover:text-zinc-300"
+                  ? "text-zinc-900 dark:text-white"
+                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-500 dark:hover:text-zinc-300"
                   }`}
               >
                 {showPreview && (
@@ -153,15 +154,44 @@ const ProjectPage = () => {
           </div>
 
 
-          <div className='flex min-h-0 flex-1 overflow-hidden'>
-            {showPreview ? (
-              <Preview tree={tree} />
-            ) : (
-              <Editior activeTab={activeTab} openTabs={openTabs} 
-              setActiveTab={setActiveTab}
-              setOpenTabs={setOpenTabs} />
+
+          {openTabs.length > 0 && (
+            <div className='flex min-h-0 flex-1 overflow-hidden'>
+              {showPreview ? (
+                <Preview tree={tree} />
+              ) : (
+                <Editior activeTab={activeTab} openTabs={openTabs}
+                  setActiveTab={setActiveTab}
+                  setOpenTabs={setOpenTabs} />
+              )}
+            </div>
+          )}
+
+          <AnimatePresence>
+            {showPreview && isPreviewFullScreen && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className='fixed inset-0 z-100 bg-white'
+              >
+                <Preview tree={tree} />
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => setIsPreviewFullScreen(false)}
+                  className="absolute right-2 top-2 z-110 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111113]/95 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg shadow-black/40 backdrop-blur hover:text-white"
+                >
+
+                  <MinimizeIcon size={14} />
+                </motion.button>
+              </motion.div>
             )}
-          </div>
+          </AnimatePresence>
 
         </div>
 

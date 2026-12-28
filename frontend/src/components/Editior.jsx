@@ -20,6 +20,7 @@ const Editior = ({
     const handleCloseTabs = (id) => {
         const result = openTabs.filter(tab => tab._id != id);
         setOpenTabs(result);
+        
     }
 
     const save = async () => {
