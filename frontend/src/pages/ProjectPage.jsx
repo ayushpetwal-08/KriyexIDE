@@ -20,7 +20,7 @@ const ProjectPage = () => {
   const [showAiChat, setShowAiChat] = useState(false);
   const [showTerminal, setShowTerminal] = useState(false);
   const [tree, setTree] = useState([]);
-  const [openTab, setOpenTab] =  useState([]);
+  const [openTabs, setOpenTabs] =  useState([]);
   const [activeTab, setActiveTab] = useState(null);
 
   const dispatch = useDispatch();
@@ -39,6 +39,13 @@ const ProjectPage = () => {
     handleGetProject();
     loadTree();
   }, [id])
+
+  const openFile = (file) => {
+    const exist = openTabs.find(tab => tab._id == file._id);
+    if(!exist) setOpenTabs(prev => [...prev, file])
+    setActiveTab(file);
+  setShowPreview(false);
+  }
 
   return (
     <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-[#09090b] dark:text-zinc-100 transition-colors duration-200 selection:bg-indigo-500/30">
@@ -68,6 +75,7 @@ const ProjectPage = () => {
             <Explorer
               projectId={id}
               tree={tree}
+              openFile={openFile}
               reloadTree={loadTree} />
           )}
         </AnimatePresence>
@@ -149,7 +157,9 @@ const ProjectPage = () => {
             {showPreview ? (
               <Preview tree={tree} />
             ) : (
-              <Editior  />
+              <Editior activeTab={activeTab} openTabs={openTabs} 
+              setActiveTab={setActiveTab}
+              setOpenTabs={setOpenTabs} />
             )}
           </div>
 

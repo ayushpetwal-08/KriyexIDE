@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import React, { useState } from 'react';
 import Folder from './Folder';
 
-const Explorer = ({ projectId, tree = [], reloadTree }) => {
+const Explorer = ({ projectId, tree = [],openFile, reloadTree }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -69,7 +69,9 @@ const Explorer = ({ projectId, tree = [], reloadTree }) => {
               projectId={projectId}
               node={node}
               tree={tree}
+              openFile={openFile}
               reloadTree={reloadTree}
+
             />
           ))
         )}

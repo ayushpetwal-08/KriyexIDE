@@ -5,7 +5,7 @@ import { getFileIcon, getFolderColor } from '../utils/customizeIcon';
 import { createFile, createFolder, deleteFile, updateFile } from '../features/file';
 import { createPortal } from "react-dom";
 
-const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
+const Folder = ({ projectId, tree,openFile, reloadTree, node, level = 0 }) => {
     const [folderName, setFolderName] = useState("");
     const [fileName, setFileName] = useState("");
     const [open, setOpen] = useState(false);
@@ -22,7 +22,8 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
         await reloadTree();
     };
     const handleCreateFile = async () => {
-        await createFile({ projectId, name: fileName.trim(), parentId: node?._id });
+        const lang = fileName.split(".").pop();
+        await createFile({ projectId, name: fileName.trim(), parentId: node?._id, language: lang });
         await reloadTree();
     }
 
@@ -52,8 +53,10 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
     if (node.type == "file") {
         const { icon: Icon, color } = getFileIcon(node.name);
         return (
-            <div className="relative select-none text-sm">
+            <div
+            className="relative select-none text-sm">
                 <motion.div
+                    onClick={() => openFile(node)} 
                     onContextMenu={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -271,7 +274,7 @@ const Folder = ({ projectId, tree, reloadTree, node, level = 0 }) => {
                     exit={{ opacity: 0, height: 0 }}
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     className='ml-5 overflow-hidden border border-white/5 pl-1'>
-                    {node.children.map((child) => <Folder key={child} projectId={projectId} tree={tree} reloadTree={reloadTree} node={child} />)}
+                    {node.children.map((child) => <Folder key={child} projectId={projectId} tree={tree} openFile={openFile} reloadTree={reloadTree} node={child} />)}
                 </motion.div>
             )}
 

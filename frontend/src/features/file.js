@@ -23,7 +23,7 @@ export const createFolder = async ({projectId, name, parentId}) => {
 }
 
 // create file
-export const createFile = async ({projectId, name, parentId, content, language}) => {
+export const createFile = async ({projectId, name, parentId, content="", language="textfile"}) => {
     try {
         const { data } = await api.post("/api/file/create-file", {projectId, name, parentId, content, language});
         return data;
