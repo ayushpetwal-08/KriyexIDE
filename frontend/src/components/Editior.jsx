@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import React, { useEffect, useState } from 'react'
 import { getFileIcon } from '../utils/customizeIcon'
-import { Check, Loader2, Save, X } from 'lucide-react'
+import { Check, Circle, Loader2, Save, X } from 'lucide-react'
 import { updateFile } from '../features/file';
 import MonacoEditor from '@monaco-editor/react';
 
@@ -13,14 +13,33 @@ const Editior = ({
     setOpenTabs
 }) => {
 
+    useEffect(() => {
+        setCode(activeTab?.content);
+    }, [activeTab]);
+
     const [saving, setSaving] = useState(false);
     const [justSaved, setJustSave] = useState(false);
     const [code, setCode] = useState("");
 
-    const handleCloseTabs = (id) => {
+    const handleCloseTabs = (e, id) => {
+        e.stopPropagation();
         const result = openTabs.filter(tab => tab._id != id);
         setOpenTabs(result);
-        
+        if(activeTab?._id == id){
+            setActiveTab(result.length?result[result.length-1] : null);
+        }
+    }
+
+    if(!activeTab){
+        return <div className='flex flex-1 flex-col items-center justify-center gap-3 bg-[#0a0a0c] text-zinc-600'>
+            <div className='flex h-14 w-14 items-center justify-center rounded-2xl border border-white/6 bg-white/2'>
+                <Circle size={22} className='text-shadow-zinc-700' />
+            </div>
+            <div className='flex flex-col items-center gap-1'> 
+                <span className='text-sm font-medium'>No File Selected!</span>
+                <span className='text-xs text-zinc-600'>Select a file Explorer to start editing</span>
+            </div>
+        </div>
     }
 
     const save = async () => {
@@ -45,9 +64,7 @@ const Editior = ({
     const ActiveColor = getFileIcon(activeTab?.
     name).color;
 
-    useEffect(() => {
-        setCode(activeTab?.content);
-    }, [activeTab]);
+    
 
     return (
         <div className='flex flex-1 flex-col overflow-hidden bg-zinc-50 dark:bg-[#0a0a0c] transition-colors duration-200'>
@@ -75,7 +92,7 @@ const Editior = ({
                                     type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        handleCloseTabs(tab?._id);
+                                        handleCloseTabs(e, tab?._id);
                                     }}
                                     className={`ml-1 flex h-4 w-4 items-center justify-center rounded-sm transition-all cursor-pointer ${active
                                         ? 'text-zinc-500 hover:bg-zinc-200/80 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white'

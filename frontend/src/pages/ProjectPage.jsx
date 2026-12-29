@@ -11,6 +11,8 @@ import { setCurrentProject } from '../redux/projectSlice';
 import { Code2, Eye, Maximize2Icon, MinimizeIcon } from 'lucide-react';
 import Preview from '../components/Preview';
 import Editior from '../components/Editior';
+import BottomPanel from '../components/BottomPanel';
+import AiChat from '../components/AiChat';
 
 const ProjectPage = () => {
   const { id } = useParams();
@@ -22,7 +24,7 @@ const ProjectPage = () => {
   const [tree, setTree] = useState([]);
   const [openTabs, setOpenTabs] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
-
+  const [showBottomPanel, setShowBottomPanel] = useState(false);
 
   const dispatch = useDispatch();
 
@@ -69,7 +71,10 @@ const ProjectPage = () => {
       {/* Main IDE Workspace (File Tree + Editor + AI Panel  */}
       <main className="flex flex-1 overflow-hidden">
 
-        <ActivityBar showExplorer={showExplorer} showAiChat={showAiChat} showTerminal={showTerminal} setShowExplorer={setShowExplorer} setShowAiChat={setShowAiChat} setShowTerminal={setShowTerminal} />
+        <ActivityBar 
+        showExplorer={showExplorer} 
+        showAiChat={showAiChat} 
+        showTerminal={showBottomPanel} setShowExplorer={setShowExplorer} setShowAiChat={setShowAiChat} setShowTerminal={setShowBottomPanel} />
 
         <AnimatePresence initial={false}>
           {showExplorer && (
@@ -155,7 +160,6 @@ const ProjectPage = () => {
 
 
 
-          {openTabs.length > 0 && (
             <div className='flex min-h-0 flex-1 overflow-hidden'>
               {showPreview ? (
                 <Preview tree={tree} />
@@ -165,7 +169,6 @@ const ProjectPage = () => {
                   setOpenTabs={setOpenTabs} />
               )}
             </div>
-          )}
 
           <AnimatePresence>
             {showPreview && isPreviewFullScreen && (
@@ -193,6 +196,22 @@ const ProjectPage = () => {
             )}
           </AnimatePresence>
 
+          {/* Bottom panel(terminal) */}
+          <AnimatePresence>
+              {showBottomPanel && (
+                <div className='max-h-[45vh] md:max-h-none'>
+                  <BottomPanel projectId={id} onClose={() => setShowBottomPanel(false)} />
+                </div>
+              )}
+          </AnimatePresence>
+        </div>
+          {/*  Ai Chat section */}
+        <div className='w-full md:flex md:w-auto'>
+          <AnimatePresence initial={false}>
+            {showAiChat && (
+              <AiChat projectId={id} /> 
+            )}
+          </AnimatePresence>
         </div>
 
       </main>
