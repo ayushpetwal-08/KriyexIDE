@@ -1,8 +1,88 @@
 import { Bot, Send, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react';
 import React, { useState } from 'react'
-const AiChat = () => {
+const AiChat = ({projectId, history=[]}) => {
     const [messages, setMessages] = useState([]);
+    const [message, setMessage] = useState("");
+    const handleChat = async () => {
+        try {
+            const response = await fetch(`${import.meta.env.VITE_SERVER_URL}/api/ai/chat`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "text/event-stream"
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    projectId,
+                    message,
+                    history
+                })
+            });
+
+            if(!response.ok){
+                let msg = "Ai Request failed";
+                try{
+                    const data = await response.json();
+                    msg = data?.message || msg
+                }catch {
+                   throw new Error(msg); 
+                }
+            }
+            if(!response.body){
+                throw new Error("Ai streaming not supported.");
+            }
+            
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            try {
+                while(true){
+                    const {value, done} = await reader.read();
+                    if(done){
+                        break;
+                    }
+                    buffer += decoder.decode(value, {stream: true});
+                    const events = buffer.split("\n\n");
+                    buffer = events.pop() || "";
+
+                    for (const eventText of events) {
+                       if(!eventText.trim()){
+                        continue;
+                       } 
+                       let eventType = "message";
+                       let dataText = "";
+                       for (const line of eventText) {
+                        if(line.startsWith("event:")){
+                            eventType = line.slice(6).trim();
+                        }
+                        if(line.startsWith("data:")){
+                          dataText += line.slice(5).trim();
+                        }
+                       }
+                       if(!dataText){
+                        continue;
+                       }
+
+                       let data;
+                       try {
+                        data = JSON.parse(dataText);
+                       } catch (error) {
+                        data = {
+                            content:dataText
+                        }
+                       }
+                    }
+                }
+            } finally {
+                reader.releaseLock();
+            }
+
+        } catch (error) {
+            console.log("ERORR  RR", error);
+            return null;
+        }
+    }
     return (
         <div className='flex w-80 shrink-0 flex-col border border-white/6 bg-[#111113]/90 backdrop-blur-xl'>
             <div className='flex h-10 shrink-0 items-center gap-2 border-b border-white/6 px-3'>
@@ -22,13 +102,17 @@ const AiChat = () => {
 
             <div className='border-t border-white/6 p-3'>
                 <div className='flex items-end gap-2 rounded-lg border border-white/8 bg-white/9 p-2 transition-colors focus-within:border-sky-400/40'>
-                    <textarea placeholder='Ask AI to build something...' rows={2} className='flex-1 resize-none bg-transparent text-[13px] text-zinc-200 outline-none placeholder:text-zinc-600'/>
-                    <motion.button 
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-linear-to-b from-sky-500 to-sky-600 text-white shadow-[0_1px_0_rgba(255,255,0.2)_inset] transition-opacity hover:from-sky-400 hover:to-sky-500 disabled:cursor-not-allowed disabled:opacity-40'
+                    <textarea
+                        onChange={(e) => setMessage(e.target.value)}
+                        value={message}
+                        placeholder='Ask AI to build something...' rows={2} className='flex-1 resize-none bg-transparent text-[13px] text-zinc-200 outline-none placeholder:text-zinc-600' />
+                    <motion.button
+                    onClick={handleChat}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-linear-to-b from-sky-500 to-sky-600 text-white shadow-[0_1px_0_rgba(255,255,0.2)_inset] transition-opacity hover:from-sky-400 hover:to-sky-500 disabled:cursor-not-allowed disabled:opacity-40'
                     >
-                       <Send size={14} /> 
+                        <Send size={14} />
                     </motion.button>
                 </div>
             </div>

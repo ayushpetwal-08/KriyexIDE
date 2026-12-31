@@ -91,7 +91,7 @@ export const chat = async (req, res) => {
 
         let finalMessage = ""
 
-        for await (const chunk of object) {
+        for await (const chunk of stream) {
 
             if (disconnected || res.writableEnded) break;
 
@@ -143,7 +143,7 @@ export const chat = async (req, res) => {
         }
 
         if (!disconnected && !res.writableEnded) {
-            sendEvent(res, "done"{
+            sendEvent(res, "done",{
                 success: true,
                 message: finalMessage || "done"
             })
