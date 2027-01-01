@@ -1,6 +1,6 @@
 import { tool } from "@langchain/core/tools";
 import { createFile, createFolder, deleteFile, getFile, getTree, updateFile } from "../utils/fetchFileAPIs.js";
-import z, { success } from "zod";
+import z from "zod";
 
 const compactTree = (items = []) => {
     return items.map((item) => ({
@@ -60,7 +60,7 @@ export const fileTools = ({ projectId, userId }) => {
         async ({ fileId }) => {
             console.log("ai tool -- get file");
             const file = await getFile({ userId, id: fileId });
-            (file && file.type != "file"){
+            if(file && file.type != "file"){
                 console.log("get file blocked, id is folder");
                 return JSON.stringify({
                     success: false,
@@ -142,7 +142,7 @@ export const fileTools = ({ projectId, userId }) => {
             `,
             schema: z.object({
                 name: z.string(),
-                parentId: z.string().nullable()
+                parentId: z.string().nullable().optional()
             })
         }
     )
@@ -187,7 +187,7 @@ For a React/Vite project, create ALL required files.
             `,
             schema: z.object({
                 name: z.string(),
-                parentId: z.string(),
+                parentId: z.string().nullable().optional(),
                 language: z.string().optional(),
                 content: z.string(),
             })
@@ -202,7 +202,7 @@ For a React/Vite project, create ALL required files.
 
             return JSON.stringify({
                 success: true,
-                operation: "file_update",
+                operation: "file_updated",
                 file: {
                     _id: file._id,
                     name: file.name,

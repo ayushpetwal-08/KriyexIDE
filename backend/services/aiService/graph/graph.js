@@ -1,6 +1,6 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { fileTools } from "./tools.js";
-import llm from "../utils/llm";
+import llm from '../utils/llm.js'
 import { MessagesAnnotation, StateGraph } from '@langchain/langgraph'
 import { ToolNode } from '@langchain/langgraph/prebuilt'
 
@@ -10,6 +10,9 @@ You are an expert coding agent inside a Cursor-like IDE. (Name: KriyexIDE)
 Your job is to ACTUALLY create and modify the user's project using filesystem tools.
 
 You are NOT a chatbot that only explains code.
+
+After a tool finishes executing, DO NOT output raw JSON or repeat tool arguments. Reply in short, plain English explaining what you created or updated.
+
 
 When the user asks for a project or feature:
 ACTUALLY MODIFY THE FILESYSTEM and complete the task.
@@ -520,7 +523,7 @@ export const graph = ({
 
     const shouldContinue = (state) => {
         const lastMessage = state.messages?.[state.messages.length - 1];
-        if(lastMessage instanceof AIMessage && lastMessage.tool_calls?.length){
+        if(AIMessage.isInstance(lastMessage) && lastMessage.tool_calls?.length){
             return "tools";
         }else{
             return "__end__";

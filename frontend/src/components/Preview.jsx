@@ -10,8 +10,8 @@ const Preview = ({ tree }) => {
       for (const item of items) {
         if (item.type == "file") {
           if (item.name == "index.html") html = item.content || "";
-          if (item.name.endsWith == "css") css = item.content || "";
-          if (item.name.endsWith == "js") js = item.content || "";
+          if (item.name.endsWith(".css"))  css = item.content || "";
+          if (item.name.endsWith(".js")) js = item.content || "";
         }
         if (item.children?.length) walk(item.children);
       }

@@ -69,7 +69,7 @@ export const getProjectById = async (req, res) => {
         const project = await Project.findOneAndUpdate(
             { _id: id, owner: userId },
             { lastOpenAt: new Date() },
-            { new: true }
+            { returnDocument: "after" }
         );
 
         if (!project) {
