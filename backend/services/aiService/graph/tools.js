@@ -241,9 +241,10 @@ For a React/Vite project, create ALL required files.
 
             return JSON.stringify({
                 success: true,
-                operation: "file_delete",
+                operation: "file_deleted",
                 file: {
                     _id: file._id,
+                    name: file.name
                 }
             })
         },

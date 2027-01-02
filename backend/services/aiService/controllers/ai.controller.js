@@ -117,23 +117,19 @@ export const chat = async (req, res) => {
             }
 
             if (chunk?.tools) {
-                const toolMessages = chunk.tools.messages || [];
+                const toolMessages = chunk.tools?.messages || [];
                 for (const toolMessage of toolMessages) {
-                    let result = null;
-                    const rawContent = typeof toolMessage === "string" ? toolMessage : toolMessage?.content;
-
+                    let result = toolMessage.content;
                     try {
-                        result = typeof rawContent === "string" ? JSON.parse(rawContent) : rawContent;
+                        result = typeof result == "string" ? JSON.parse(result) : result;
                     } catch (error) {
-                        result = null;
+                        continue;
                     }
 
                     if (result?.operation) {
                         sendEvent(res, result.operation, result);
-                        continue;
+                        
                     }
-
-                    sendEvent(res, "tool_result", result || rawContent);
                 }
             }
         }
